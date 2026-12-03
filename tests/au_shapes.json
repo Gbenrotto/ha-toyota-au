@@ -1,0 +1,376 @@
+{
+  "ELECTRIC_AU": {
+    "returnCode": "000000",
+    "positionInfo": {
+      "acquisitionDatetime": "2026-01-01T00:00:00Z",
+      "longitude": 151.2093,
+      "latitude": -33.8688
+    },
+    "vehicleInfo": {
+      "acquisitionDatetime": "2026-01-01T00:00:00Z",
+      "remoteHvacInfo": {
+        "remoteHvacMode": 0,
+        "remoteHvacProhibitionSignal": 1,
+        "temperaturelevel": 33,
+        "settingTemperature": 0.0,
+        "blowerStatus": 0,
+        "frontDefoggerStatus": 0,
+        "rearDefoggerStatus": 0,
+        "frontSeatHeaterStatus": null,
+        "rearSeatHeaterStatus": null,
+        "steeringHeaterStatus": null,
+        "latestAcStartTime": null,
+        "temperatureDisplayFlag": null
+      },
+      "chargeInfo": {
+        "plugStatus": 45,
+        "plugInHistory": 33,
+        "remainingChargeTime": 65535,
+        "evTravelableDistance": 400.5,
+        "evTravelableDistanceSubtractionRate": 14,
+        "evDistanceAC": 350.2,
+        "evDistance": 400.5,
+        "evDistanceUnit": "km",
+        "chargeRemainingAmount": 100,
+        "chargeType": 15,
+        "chargeWeek": 0,
+        "chargeStartTime": "00:00",
+        "chargeEndTime": "00:00",
+        "connectorStatus": 2,
+        "batteryPowerSupplyPossibleTime": 16383,
+        "gasolinePowerSupplyPossibleTime": 1023,
+        "fuelGage": 0,
+        "fuelGageStatus": 1,
+        "gasolineTravelableDistance": 0,
+        "gasolineTravelableDistanceUnit": 1
+      },
+      "timerChargeInfo": null,
+      "maxNoOfChargeSchedules": 15,
+      "solarPowerGenerationInfo": {
+        "solarInfoAvailable": -1,
+        "solarCumulativeEvTravelableDistance": 0,
+        "solarCumulativePowerGeneration": 0,
+        "monthlySolarCumulativePowerGeneration": null
+      },
+      "odometerInformation": null,
+      "driveMonitorDisplayRange": null
+    }
+  },
+  "TELEMETRY_AU": {
+    "vin": "JTMABCDE1F2345678",
+    "lastTimestamp": "2026-01-01T00:00:00Z",
+    "tirePressureTimestamp": null,
+    "displayNextService": false,
+    "vehicleName": "bZ4X",
+    "fuelLevel": null,
+    "odometer": {
+      "value": 15000,
+      "unit": "km",
+      "displayName": "odometer"
+    },
+    "sunRoof": 0,
+    "speed": {
+      "value": 0.0,
+      "unit": "km/h"
+    },
+    "flTirePressure": {
+      "value": 36,
+      "unit": "psi",
+      "displayName": "flTirePressure",
+      "displayLowTirePressureWarning": false
+    },
+    "frTirePressure": {
+      "value": 35,
+      "unit": "psi",
+      "displayName": "frTirePressure",
+      "displayLowTirePressureWarning": false
+    },
+    "rlTirePressure": {
+      "value": 35,
+      "unit": "psi",
+      "displayName": "rlTirePressure",
+      "displayLowTirePressureWarning": false
+    },
+    "rrTirePressure": {
+      "value": 35,
+      "unit": "psi",
+      "displayName": "rrTirePressure",
+      "displayLowTirePressureWarning": false
+    },
+    "spareTirePressure": null,
+    "driverWindow": 2,
+    "passengerWindow": 2,
+    "rlWindow": 2,
+    "rrWindow": 2,
+    "nextService": {
+      "value": 5000,
+      "unit": "km"
+    },
+    "tripA": {
+      "value": 1000,
+      "unit": "km",
+      "displayName": "tripA"
+    },
+    "tripB": {
+      "value": 500,
+      "unit": "km",
+      "displayName": "tripB"
+    },
+    "distanceToEmpty": null,
+    "displayDistanceToEmpty": false,
+    "parkingNotes": null,
+    "vehicleLocation": {
+      "displayName": "Example St",
+      "latitude": -33.8688,
+      "longitude": 151.2093,
+      "locationAcquisitionDatetime": "2026-01-01T00:00:00Z"
+    },
+    "location": {
+      "displayName": "Example St",
+      "latitude": -33.8688,
+      "longitude": 151.2093,
+      "locationAcquisitionDatetime": "2026-01-01T00:00:00Z"
+    },
+    "avgFuelConsumption": null,
+    "pvlEligible": false
+  },
+  "STATUS_AU": {
+    "status": {
+      "driverPosition": "R",
+      "vehicleStatus": [
+        {
+          "category": "Driver Side",
+          "displayOrder": 1,
+          "sections": [
+            {
+              "section": "Door",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                },
+                {
+                  "value": "Locked",
+                  "status": 0
+                }
+              ]
+            },
+            {
+              "section": "Window",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                }
+              ]
+            },
+            {
+              "section": "Rear Door",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                },
+                {
+                  "value": "Locked",
+                  "status": 0
+                }
+              ]
+            },
+            {
+              "section": "Rear Window",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "category": "Passenger Side",
+          "displayOrder": 2,
+          "sections": [
+            {
+              "section": "Door",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                },
+                {
+                  "value": "Locked",
+                  "status": 0
+                }
+              ]
+            },
+            {
+              "section": "Window",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                }
+              ]
+            },
+            {
+              "section": "Rear Door",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                },
+                {
+                  "value": "Unlocked",
+                  "status": 1
+                }
+              ]
+            },
+            {
+              "section": "Rear Window",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "category": "Other",
+          "displayOrder": 3,
+          "sections": [
+            {
+              "section": "Hood",
+              "values": [
+                {
+                  "value": "Closed",
+                  "status": 0
+                }
+              ]
+            },
+            {
+              "section": "Hatch",
+              "values": [
+                {
+                  "value": "Open",
+                  "status": 1
+                },
+                {
+                  "value": "Locked",
+                  "status": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "category": "Moonroof",
+          "displayOrder": 4,
+          "sections": [
+            {
+              "section": "Moonroof",
+              "values": [
+                {
+                  "value": "Not Supported",
+                  "status": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "telemetry": {
+        "fugage": {
+          "value": null,
+          "unit": null
+        },
+        "rage": {
+          "value": null,
+          "unit": null
+        },
+        "odo": {
+          "value": 15000.0,
+          "unit": "Km"
+        }
+      },
+      "occurrenceDate": "2026-01-01T00:00:00Z",
+      "cautionOverallCount": 0,
+      "latitude": -33.8688,
+      "longitude": 151.2093,
+      "locationAcquisitionDatetime": "2026-01-01T00:00:00Z"
+    },
+    "electricStatus": {
+      "returnCode": "000000",
+      "positionInfo": {
+        "acquisitionDatetime": "<redacted>",
+        "longitude": 0,
+        "latitude": 0
+      },
+      "vehicleInfo": {
+        "acquisitionDatetime": "2026-01-01T00:00:00Z",
+        "remoteHvacInfo": {
+          "remoteHvacMode": 0,
+          "remoteHvacProhibitionSignal": 1,
+          "temperatureLevel": null,
+          "settingTemperature": 0,
+          "blowerStatus": 0,
+          "frontDefoggerStatus": 0,
+          "rearDefoggerStatus": 0,
+          "frontSeatHeaterStatus": null,
+          "rearSeatHeaterStatus": null,
+          "steeringHeaterStatus": null,
+          "latestAcStartTime": null,
+          "temperatureDisplayFlag": null
+        },
+        "chargeInfo": {
+          "plugStatus": 45,
+          "plugInHistory": 33,
+          "remainingChargeTime": 65535,
+          "evTravelableDistance": 400,
+          "evTravelableDistanceSubtractionRate": 14,
+          "evDistanceAC": 350,
+          "evDistance": 400,
+          "evDistanceUnit": "km",
+          "chargeRemainingAmount": 100,
+          "chargeType": 15,
+          "chargeWeek": 0,
+          "chargeStartTime": "<str:5>",
+          "chargeEndTime": "<str:5>",
+          "connectorStatus": 2,
+          "batteryPowerSupplyPossibleTime": 16383,
+          "gasolinePowerSupplyPossibleTime": 1023,
+          "fuelGage": 0,
+          "fuelGageStatus": 1,
+          "gasolineTravelableDistance": 0,
+          "gasolineTravelableDistanceUnit": 1
+        },
+        "timerChargeInfo": null,
+        "maxNoOfChargeSchedules": null,
+        "solarPowerGenerationInfo": {
+          "solarInfoAvailable": -1,
+          "solarCumulativeEvTravelableDistance": 0,
+          "solarCumulativePowerGeneration": 0,
+          "monthlySolarCumulativePowerGeneration": null
+        },
+        "odometerInformation": null,
+        "driveMonitorDisplayRange": null
+      },
+      "remoteControlResult": null,
+      "realtimeStatusResult": null,
+      "vehicleStatusResult": null
+    }
+  },
+  "VEHICLE_AU": {
+    "vin": "JTMABCDE1F2345678",
+    "nickName": "Bee Zed",
+    "carModelName": "bZ4X",
+    "generation": "21MM",
+    "brand": "T",
+    "region": "AU",
+    "evVehicle": true,
+    "image": "https://assets.example.invalid/bz4x.png"
+  }
+}

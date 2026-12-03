@@ -1,0 +1,35 @@
+{
+  "_comment": "Region profile for Toyota Australia / New Zealand (myToyota Connect). Everything is filled in except api_key and client_secret, which belong to Toyota's app and are not distributed with this project. See docs/PROFILE.md. Save the completed file as <config>/toyota_au_profile.json and keep it private.",
+
+  "auth_base_url": "https://login.toyotadriverslogin.com.au",
+  "realm": "tmca",
+  "auth_service": "signin_2.0",
+  "client_id": "oneapp",
+  "client_secret": "FILL_IN",
+  "redirect_uri": "com.toyota.oneapp:/oauth2Callback",
+  "scope": "openid profile write",
+  "code_challenge_method": "S256",
+  "sso_cookie": "iPlanetDirectoryPro",
+  "guid_claim": "sub",
+
+  "api_base_url": "https://onecdn.telematicsct.com.au",
+  "api_key": "FILL_IN",
+  "region": "AU",
+  "locale": "en-AU",
+  "_locale": "Use en-NZ for a New Zealand account.",
+  "brand": "T",
+  "app_version": "13.6.0",
+  "user_agent": "okhttp/4.10.0",
+  "remember_device": true,
+  "_remember_device": "Ticks Toyota's 'save device details' at sign-in so later logins do not ask for a one-time code.",
+
+  "endpoints": {
+    "vehicles": "/oneapi/v2/vehicle/guid",
+    "status": "/v1/remote/route/status",
+    "electric": "/oneapi/v3/electric/status",
+    "location": null,
+    "telemetry": "/oneapi/v2/telemetry"
+  },
+  "_endpoints": "Routes used by the Australian app. location is null because Australian cars report their position inside telemetry and status.",
+  "extra_headers": {}
+}

@@ -1,0 +1,19 @@
+# Secrets: never commit a completed profile or probe output
+profiles/au.json
+toyota_au_profile.json
+probe_output*.json
+
+# Capture artefacts
+*.har
+*.flow
+*.mitm
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Created by the test harness at run time; never commit (it would break other
+# custom integrations if copied into <config>/custom_components)
+custom_components/__init__.py

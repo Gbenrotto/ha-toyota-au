@@ -1,0 +1,45 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post** your password, one-time codes, tokens, your region profile,
+        the `api_key` / `client_secret`, your VIN or your location. Issues
+        containing them will be deleted.
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Model, year and powertrain (for example "2023 bZ4X, battery EV")
+    validations:
+      required: true
+  - type: dropdown
+    id: country
+    attributes:
+      label: Account country
+      options: [Australia, New Zealand]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Integration version and Home Assistant version
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics or log excerpt
+      description: >
+        Use "Download diagnostics" on the integration (values are masked), or the
+        output of tools/probe.py. Check it before posting.
+      render: text

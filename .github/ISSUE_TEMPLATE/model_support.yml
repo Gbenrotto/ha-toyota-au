@@ -1,0 +1,28 @@
+name: Another model
+description: Report how the integration works on a car other than the bZ4X
+labels: [model support]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping other owners. **Never post** your profile, keys, tokens,
+        VIN or location.
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Model, year and powertrain
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works and what doesn't
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Masked diagnostics
+      description: Paste "Download diagnostics" output (values are masked). Check it first.
+      render: json

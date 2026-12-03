@@ -1,0 +1,200 @@
+# Example full-screen car view for the Toyota Connected Services Australia integration.
+# Needs button-card (https://github.com/custom-cards/button-card).
+# Add it as a new view: Edit dashboard > + (add view) > ... > Edit in YAML, then paste.
+# Change car_name to suit; entities are found automatically.
+title: Car
+path: car
+icon: mdi:car-electric
+type: panel
+background: 'linear-gradient(115deg, #03060c 0%, #071226 30%, #1b2a78 46%, #6d74e8 55%, #1a2466 63%, #060d1f 78%, #020409 100%)'
+cards:
+- type: custom:button-card
+  show_name: false
+  show_icon: false
+  show_state: false
+  show_label: false
+  triggers_update: all
+  tap_action:
+    action: none
+  hold_action:
+    action: none
+  variables:
+    car_name: Toyota bZ4X
+    ids: |-
+      [[[
+        const ids = { _list: [] };
+        for (const [id, e] of Object.entries(hass.entities || {})) {
+          if (!e || e.platform !== 'toyota_au') continue;
+          if (e.translation_key) { if (!ids[e.translation_key]) ids[e.translation_key] = id; }
+          else if (id.startsWith('binary_sensor.')) ids._list.push(id);
+        }
+        return ids;
+      ]]]
+  custom_fields:
+    head: |-
+      [[[ const v = variables.ids || {_list: []};const S = id => (id && states[id]) ? states[id].state : null;const A = id => (id && states[id]) ? states[id].attributes : {};const N = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };const fmt = (x, d) => x === null ? '&ndash;' : x.toLocaleString('en-AU', {maximumFractionDigits: d, minimumFractionDigits: d});const ago = t => { if (!t) return '&ndash;'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (isNaN(m)) return '&ndash;'; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; };const items = (cls, re, not) => v._list.filter(id => A(id).device_class === cls && (!re || re.test(A(id).friendly_name || '')) && !(not && not.test(A(id).friendly_name || '')));const BOOT = /hood|bonnet|hatch|trunk|boot|tailgate/i;
+        const lk = S(v.locks) === 'off' ? 'Locked' : S(v.locks) === 'on' ? 'Unlocked' : '';
+        const r = N(S(v.ev_range));
+        return `<div style="font-size:clamp(11px,0.8vw,15px);letter-spacing:0.16em;text-transform:uppercase;color:#94A3B8;color:#60A5FA;font-weight:600">${variables.car_name}${lk ? ' &middot; ' + lk : ''}</div>
+        <div style="font-size:clamp(26px,2.4vw,46px);font-weight:600;color:#F8FAFC;margin-top:6px;letter-spacing:-0.01em">${r === null ? '&ndash;' : Math.floor(r)} km range</div>`;
+      ]]]
+    car: |-
+      [[[ const v = variables.ids || {_list: []};const S = id => (id && states[id]) ? states[id].state : null;const A = id => (id && states[id]) ? states[id].attributes : {};const N = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };const fmt = (x, d) => x === null ? '&ndash;' : x.toLocaleString('en-AU', {maximumFractionDigits: d, minimumFractionDigits: d});const ago = t => { if (!t) return '&ndash;'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (isNaN(m)) return '&ndash;'; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; };const items = (cls, re, not) => v._list.filter(id => A(id).device_class === cls && (!re || re.test(A(id).friendly_name || '')) && !(not && not.test(A(id).friendly_name || '')));const BOOT = /hood|bonnet|hatch|trunk|boot|tailgate/i;
+        const pic = A(v.vehicle_image).entity_picture;
+        if (pic) return `<div style="height:100%;display:flex;align-items:center;justify-content:center">
+          <img src="${pic}" style="max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 28px 36px rgba(0,0,0,0.55))"></div>`;
+        return `<div style="height:100%;display:flex;align-items:center;justify-content:center">
+          <ha-icon icon="mdi:car-electric" style="--mdc-icon-size:min(22vw,260px);color:#CBD5E1;opacity:0.85"></ha-icon></div>`;
+      ]]]
+    ring: |-
+      [[[ const v = variables.ids || {_list: []};const S = id => (id && states[id]) ? states[id].state : null;const A = id => (id && states[id]) ? states[id].attributes : {};const N = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };const fmt = (x, d) => x === null ? '&ndash;' : x.toLocaleString('en-AU', {maximumFractionDigits: d, minimumFractionDigits: d});const ago = t => { if (!t) return '&ndash;'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (isNaN(m)) return '&ndash;'; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; };const items = (cls, re, not) => v._list.filter(id => A(id).device_class === cls && (!re || re.test(A(id).friendly_name || '')) && !(not && not.test(A(id).friendly_name || '')));const BOOT = /hood|bonnet|hatch|trunk|boot|tailgate/i;
+        const p = N(S(v.battery_level));
+        const pct = p === null ? 0 : Math.max(0, Math.min(100, p));
+        const col = pct >= 30 ? '#4ADE80' : pct >= 15 ? '#FBBF24' : '#F87171';
+        const R = 54, C = 2 * Math.PI * R;
+        const ac = N(S(v.ev_range_ac));
+        return `<div style="display:flex;flex-direction:column;align-items:center">
+          <svg width="116" height="116" viewBox="0 0 132 132">
+            <circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="7"/>
+            <circle cx="66" cy="66" r="${R}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"
+              stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 66 66)"/>
+            <text x="66" y="74" text-anchor="middle" fill="#F1F5F9" font-size="30" font-weight="300">${p === null ? '&ndash;' : Math.round(p) + '<tspan font-size="13" fill="#94A3B8">%</tspan>'}</text>
+          </svg>
+          <div style="font-size:clamp(11px,0.8vw,15px);letter-spacing:0.16em;text-transform:uppercase;color:#94A3B8;margin-top:6px">Battery</div>
+          <div style="font-size:clamp(12px,0.9vw,16px);color:#CBD5E1;margin-top:4px">${ac === null ? '&ndash;' : Math.floor(ac)} km with A/C</div>
+        </div>`;
+      ]]]
+    status: |-
+      [[[ const v = variables.ids || {_list: []};const S = id => (id && states[id]) ? states[id].state : null;const A = id => (id && states[id]) ? states[id].attributes : {};const N = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };const fmt = (x, d) => x === null ? '&ndash;' : x.toLocaleString('en-AU', {maximumFractionDigits: d, minimumFractionDigits: d});const ago = t => { if (!t) return '&ndash;'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (isNaN(m)) return '&ndash;'; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; };const items = (cls, re, not) => v._list.filter(id => A(id).device_class === cls && (!re || re.test(A(id).friendly_name || '')) && !(not && not.test(A(id).friendly_name || '')));const BOOT = /hood|bonnet|hatch|trunk|boot|tailgate/i;
+        const any = (list, on) => list.length ? (list.some(id => S(id) === on) ? 'Open' : 'Closed') : null;
+        const doors = items('door', null, BOOT).concat(Object.keys(v).filter(k => /^door_(driver|passenger|rear)/.test(k)).map(k => v[k]));
+        const boot = items('door', BOOT).concat(['door_boot', 'door_bonnet'].filter(k => v[k]).map(k => v[k]));
+        const wins = items('window').concat(Object.keys(v).filter(k => /^window_/.test(k)).map(k => v[k]));
+        let winTxt = any(wins, 'on');
+        if (winTxt === null) { const open = A(v.openings).open || []; winTxt = open.some(n => /window/i.test(n)) ? 'Open' : (v.openings ? 'Closed' : '&ndash;'); }
+        const lk = S(v.locks) === 'off' ? 'Locked' : S(v.locks) === 'on' ? 'Unlocked' : '&ndash;';
+        const chg = S(v.charging) === 'on' ? 'Charging' : S(v.plugged_in) === 'on' ? 'Plugged in' : (v.plugged_in || v.charging) ? 'Not plugged in' : '&ndash;';
+        const ty = ['tyre_front_left', 'tyre_front_right', 'tyre_rear_left', 'tyre_rear_right'].map(k => N(S(v[k]))).filter(x => x !== null);
+        const tyTxt = ty.length ? (Math.min(...ty) === Math.max(...ty) ? Math.round(ty[0]) : Math.round(Math.min(...ty)) + '&ndash;' + Math.round(Math.max(...ty))) + ' psi' : '&ndash;';
+        const loc = S(v.location);
+        const locTxt = !v.location ? 'Tracker off' : loc === 'home' ? 'Home' : loc === 'not_home' ? 'Away' : (loc ? loc.charAt(0).toUpperCase() + loc.slice(1) : '&ndash;');
+        const rows = [
+          ['mdi:lock-outline', 'Locks', lk],
+          ['mdi:car-door', 'Doors', any(doors, 'on') || '&ndash;'],
+          ['mdi:window-closed-variant', 'Windows', winTxt],
+          ['mdi:car-back', 'Boot &middot; Bonnet', any(boot, 'on') || '&ndash;'],
+          [S(v.charging) === 'on' ? 'mdi:ev-station' : 'mdi:power-plug-off-outline', 'Charging', chg],
+          ['mdi:car-tire-alert', 'Tyres', tyTxt],
+          ['mdi:map-marker-outline', 'Location', locTxt],
+        ];
+        const warn = t => /Open|Unlocked/.test(t) ? 'color:#FCA5A5' : '';
+        return `<div style="font-size:clamp(11px,0.8vw,15px);letter-spacing:0.16em;text-transform:uppercase;color:#94A3B8;margin-bottom:10px">Status</div>` + rows.map(([i, l, val]) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:clamp(7px,0.95vh,12px) 0;border-bottom:1px solid rgba(148,163,184,0.16)">
+            <div style="display:flex;align-items:center;gap:14px">
+              <ha-icon icon="${i}" style="--mdc-icon-size:22px;color:#CBD5E1"></ha-icon>
+              <span style="font-size:clamp(12px,0.95vw,17px);letter-spacing:0.14em;text-transform:uppercase;color:#94A3B8">${l}</span>
+            </div>
+            <span style="font-size:clamp(14px,1.15vw,21px);color:#F1F5F9;${warn(val)}">${val}</span>
+          </div>`).join('');
+      ]]]
+    refresh:
+      card:
+        type: custom:button-card
+        icon: mdi:refresh
+        name: Refresh data
+        label: '[[[ const v = variables.ids || {_list: []};const S = id => (id && states[id]) ? states[id].state : null;const A = id => (id && states[id]) ? states[id].attributes : {};const N = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };const fmt = (x, d) => x === null ? ''&ndash;'' : x.toLocaleString(''en-AU'', {maximumFractionDigits: d, minimumFractionDigits: d});const ago = t => { if (!t) return ''&ndash;''; const m = Math.round((Date.now() - new Date(t)) / 60000); if (isNaN(m)) return ''&ndash;''; if (m < 1) return ''just now''; if (m < 60) return m + '' min ago''; const h = Math.round(m / 60); return h < 48 ? h + '' h ago'' : Math.round(h / 24) + '' days ago''; };const items = (cls, re, not) => v._list.filter(id => A(id).device_class === cls && (!re || re.test(A(id).friendly_name || '''')) && !(not && not.test(A(id).friendly_name || '''')));const BOOT = /hood|bonnet|hatch|trunk|boot|tailgate/i; return ago(S(v.last_update)); ]]]'
+        show_label: true
+        variables:
+          ids: |-
+            [[[
+              const ids = { _list: [] };
+              for (const [id, e] of Object.entries(hass.entities || {})) {
+                if (!e || e.platform !== 'toyota_au') continue;
+                if (e.translation_key) { if (!ids[e.translation_key]) ids[e.translation_key] = id; }
+                else if (id.startsWith('binary_sensor.')) ids._list.push(id);
+              }
+              return ids;
+            ]]]
+        triggers_update: all
+        tap_action:
+          action: perform-action
+          perform_action: homeassistant.update_entity
+          target:
+            entity_id: '[[[ return (variables.ids || {}).battery_level; ]]]'
+          haptic: light
+        styles:
+          card:
+          - background: none
+          - border: none
+          - box-shadow: none
+          - padding: 6px 0
+          - color: '#E2E8F0'
+          - width: fit-content
+          - margin-left: auto
+          grid:
+          - grid-template-areas: '"i n" "i l"'
+          - grid-template-columns: 28px auto
+          - column-gap: 10px
+          - justify-items: start
+          icon:
+          - width: 22px
+          - color: '#E2E8F0'
+          name:
+          - font-size: clamp(13px,1vw,17px)
+          - font-weight: '600'
+          label:
+          - font-size: clamp(11px,0.8vw,14px)
+          - color: '#94A3B8'
+    stats: |-
+      [[[ const v = variables.ids || {_list: []};const S = id => (id && states[id]) ? states[id].state : null;const A = id => (id && states[id]) ? states[id].attributes : {};const N = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };const fmt = (x, d) => x === null ? '&ndash;' : x.toLocaleString('en-AU', {maximumFractionDigits: d, minimumFractionDigits: d});const ago = t => { if (!t) return '&ndash;'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (isNaN(m)) return '&ndash;'; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; };const items = (cls, re, not) => v._list.filter(id => A(id).device_class === cls && (!re || re.test(A(id).friendly_name || '')) && !(not && not.test(A(id).friendly_name || '')));const BOOT = /hood|bonnet|hatch|trunk|boot|tailgate/i;
+        const ct = N(S(v.remaining_charge_time));
+        const stat = (l, val, u) => `<div style="flex:1;text-align:center;padding:0 6px;border-left:1px solid rgba(148,163,184,0.16)">
+          <div style="font-size:clamp(11px,0.8vw,15px);letter-spacing:0.16em;text-transform:uppercase;color:#94A3B8;font-size:clamp(10px,0.72vw,13px)">${l}</div>
+          <div style="font-size:clamp(20px,1.7vw,32px);font-weight:300;color:#F1F5F9;margin-top:6px">${val}${u ? ' <span style="font-size:50%;color:#94A3B8">' + u + '</span>' : ''}</div></div>`;
+        return `<div style="display:flex;align-items:flex-start">` +
+          stat('Mileage', fmt(N(S(v.odometer)), 0), 'km').replace('border-left:1px solid rgba(148,163,184,0.16)', '') +
+          stat('Next service', fmt(N(S(v.next_service)), 0), 'km') +
+          stat('Range', fmt(N(S(v.ev_range)) === null ? null : Math.floor(N(S(v.ev_range))), 0), 'km') +
+          stat('With A/C', fmt(N(S(v.ev_range_ac)) === null ? null : Math.floor(N(S(v.ev_range_ac))), 0), 'km') +
+          stat('Charge time', ct === null ? '&ndash;' : (ct >= 60 ? Math.floor(ct / 60) + 'h ' + (ct % 60) + 'm' : ct + 'm'), '') +
+          stat('Updated', ago(S(v.last_update)), '') +
+        `</div>`;
+      ]]]
+  styles:
+    card:
+    - background: none
+    - border: none
+    - box-shadow: none
+    - color: '#E2E8F0'
+    - cursor: default
+    - height: calc(100dvh - var(--header-height, 56px) - 24px)
+    - padding: clamp(10px,1.6vh,24px) clamp(16px,2.4vw,44px)
+    - box-sizing: border-box
+    grid:
+    - grid-template-areas: '"head status" "car status" "car refresh" "ring refresh" "stats stats"'
+    - grid-template-columns: minmax(0,1.15fr) minmax(0,1fr)
+    - grid-template-rows: auto auto minmax(0,1fr) auto auto
+    - column-gap: clamp(20px,4vw,80px)
+    - row-gap: clamp(6px,1.4vh,18px)
+    - height: 100%
+    - align-items: stretch
+    custom_fields:
+      head:
+      - justify-self: start
+      - text-align: left
+      car:
+      - min-height: '0'
+      - overflow: hidden
+      ring:
+      - justify-self: center
+      status:
+      - align-self: start
+      - text-align: left
+      - padding-top: clamp(4px,2.2vh,34px)
+      refresh:
+      - align-self: start
+      - justify-self: end
+      - padding-top: clamp(4px,1vh,12px)
+      stats:
+      - padding-top: clamp(6px,1.2vh,14px)
+      - border-top: 1px solid rgba(148,163,184,0.12)

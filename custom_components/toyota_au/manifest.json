@@ -1,0 +1,14 @@
+{
+  "domain": "toyota_au",
+  "name": "Toyota Connected Services Australia (unofficial)",
+  "codeowners": [
+    "@Gbenrotto"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Gbenrotto/ha-toyota-au",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Gbenrotto/ha-toyota-au/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

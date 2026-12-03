@@ -1,0 +1,183 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Toyota Connected Services Australia",
+        "description": "Sign in with your myToyota Connect account.\n\n{profile_note}\n\n{detail}",
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "profile": "Region profile (JSON)"
+        },
+        "data_description": {
+          "profile": "Only needed when there is no toyota_au_profile.json in your Home Assistant config folder. See docs/PROFILE.md in the project repository."
+        }
+      },
+      "otp": {
+        "title": "One-time code",
+        "description": "Toyota asked for a verification code ({prompt}).",
+        "data": {
+          "otp": "Code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Toyota no longer accepts the saved sign-in for {username}.\n\n{detail}",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Apply a changed profile",
+        "description": "Use this after editing your region profile, or to change the saved password.\n\n{profile_note}\n\n{detail}",
+        "data": {
+          "password": "New password (leave empty to keep the current one)",
+          "profile": "Region profile (JSON)"
+        }
+      }
+    },
+    "error": {
+      "invalid_profile": "The region profile is not valid. Details are shown above.",
+      "profile_missing": "No region profile. Add the profile file or paste the profile.",
+      "invalid_auth": "Toyota rejected the email or password. If you are sure they are right, check realm and auth_service in the profile.",
+      "auth_unreachable": "Could not reach the login host. The profile keys to check are shown above.",
+      "auth_failed": "Login did not complete. The profile keys to check are shown above.",
+      "cannot_connect": "Signed in, but the vehicle API refused the request. The profile keys to check are shown above.",
+      "no_vehicles": "Signed in, but this account has no vehicles.",
+      "invalid_otp": "That code was not accepted."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Signed in again.",
+      "reconfigure_successful": "Profile applied."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Toyota AU options",
+        "data": {
+          "scan_interval_minutes": "Poll interval"
+        },
+        "data_description": {
+          "scan_interval_minutes": "How often to read Toyota's cloud (5 to 720 minutes). This never sends a wake command to the car."
+        }
+      }
+    }
+  },
+  "issues": {
+    "profile_outdated": {
+      "title": "Toyota AU cannot read your car",
+      "description": "Several polls in a row have failed for {account}, and it is not a password problem.\n\nLast error: {detail}\n\nToyota may have changed its API, or its service may be down. If it does not recover within a day: check for an updated version of this integration, or update toyota_au_profile.json and choose Reconfigure on the integration. This notice clears itself on the next successful poll."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_level": {
+        "name": "Battery"
+      },
+      "ev_range": {
+        "name": "Range"
+      },
+      "ev_range_ac": {
+        "name": "Range with A/C"
+      },
+      "charging_status": {
+        "name": "Charging status"
+      },
+      "remaining_charge_time": {
+        "name": "Charge time remaining"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "last_update": {
+        "name": "Last update"
+      },
+      "next_service": {
+        "name": "Next service"
+      },
+      "tyre_front_left": {
+        "name": "Front left tyre"
+      },
+      "tyre_front_right": {
+        "name": "Front right tyre"
+      },
+      "tyre_rear_left": {
+        "name": "Rear left tyre"
+      },
+      "tyre_rear_right": {
+        "name": "Rear right tyre"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging"
+      },
+      "locks": {
+        "name": "Locks"
+      },
+      "openings": {
+        "name": "Doors and windows"
+      },
+      "door_driver": {
+        "name": "Driver door"
+      },
+      "door_passenger": {
+        "name": "Passenger door"
+      },
+      "door_rear_left": {
+        "name": "Rear left door"
+      },
+      "door_rear_right": {
+        "name": "Rear right door"
+      },
+      "door_boot": {
+        "name": "Boot"
+      },
+      "door_bonnet": {
+        "name": "Bonnet"
+      },
+      "lock_driver": {
+        "name": "Driver door lock"
+      },
+      "lock_passenger": {
+        "name": "Passenger door lock"
+      },
+      "lock_rear_left": {
+        "name": "Rear left door lock"
+      },
+      "lock_rear_right": {
+        "name": "Rear right door lock"
+      },
+      "lock_boot": {
+        "name": "Boot lock"
+      },
+      "window_driver": {
+        "name": "Driver window"
+      },
+      "window_passenger": {
+        "name": "Passenger window"
+      },
+      "window_rear_left": {
+        "name": "Rear left window"
+      },
+      "window_rear_right": {
+        "name": "Rear right window"
+      },
+      "plugged_in": {
+        "name": "Plugged in"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
+      }
+    },
+    "image": {
+      "vehicle_image": {
+        "name": "Picture"
+      }
+    }
+  }
+}
