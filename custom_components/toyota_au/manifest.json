@@ -1,6 +1,9 @@
 {
   "domain": "toyota_au",
   "name": "Toyota Connected Services Australia (unofficial)",
+  "categories": [
+    "vehicles_transport.cars_evs"
+  ],
   "codeowners": [
     "@Gbenrotto"
   ],

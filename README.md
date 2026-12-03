@@ -128,4 +128,4 @@ recorded from a real Australian car (with personal values replaced).
 ## Credits
 
 The request pattern builds on [pytoyoda](https://github.com/pytoyoda/pytoyoda)
-(MIT). Licensed under the MIT licence.
+(MIT; see [NOTICE](NOTICE)). Licensed under the MIT licence.
