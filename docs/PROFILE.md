@@ -21,12 +21,13 @@ Australian account:
 
 ## What you must add yourself
 
-Two values are left as `FILL_IN`:
+Three values are left as `FILL_IN`:
 
-- `api_key`, sent as the `x-api-key` header on every vehicle request
+- `api_key`, sent as `x-api-key` on the older REST routes and as `x-resolver-api-key` on the 24MM / 26BEV GraphQL request
+- `graphql_api_key`, the AppSync key sent as `x-api-key` on that GraphQL request
 - `client_secret`, the app's OAuth client secret
 
-Both belong to Toyota's myToyota Connect app. **This project does not
+They belong to Toyota's myToyota Connect app. **This project does not
 distribute them and will not accept them in issues, pull requests or
 discussions.** They are present in your own installation of the app; how you
 obtain them from your own copy is your responsibility, and doing so may be
@@ -49,6 +50,6 @@ python3 -m venv .venv
 
 ## Keep it private
 
-Your completed profile contains Toyota's key and secret. Never commit it, paste
+Your completed profile contains Toyota's keys and secret. Never commit it, paste
 it into an issue, or put it anywhere public. `.gitignore` excludes the usual
 file names.

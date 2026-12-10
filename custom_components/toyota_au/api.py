@@ -1,8 +1,9 @@
 """Async read-only client for Toyota "OneApp" connected-services APIs.
 
 Deliberately free of Home Assistant imports so tools/probe.py can use it
-stand-alone. Everything region-specific lives in a ``Profile``; nothing about
-the Australian backend is hard-coded, because it has not been published.
+stand-alone. Hosts and paths live in a ``Profile``. 24MM and 26BEV cars are
+read with the app's GetVehicleStatus GraphQL query; older cars stay on the
+REST routes.
 
 The request/login pattern follows the open-source Europe client (pytoyoda,
 MIT): ForgeRock callback login -> OAuth2 authorisation code -> bearer token,
@@ -32,6 +33,33 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import aiohttp
+
+# tools/probe.py loads this file by path, so the sibling module is not a package then.
+if __package__:
+    from .graphql import (
+        GET_VEHICLE_STATUS,
+        device_timezone,
+        is_phev,
+        map_vehicle_status,
+        rest_rejected_generation,
+        uses_graphql,
+    )
+else:
+    import importlib.util
+    from pathlib import Path
+
+    _spec = importlib.util.spec_from_file_location(
+        "toyota_au_graphql", Path(__file__).with_name("graphql.py")
+    )
+    assert _spec and _spec.loader
+    _graphql = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_graphql)
+    GET_VEHICLE_STATUS = _graphql.GET_VEHICLE_STATUS
+    device_timezone = _graphql.device_timezone
+    is_phev = _graphql.is_phev
+    map_vehicle_status = _graphql.map_vehicle_status
+    rest_rejected_generation = _graphql.rest_rejected_generation
+    uses_graphql = _graphql.uses_graphql
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -74,6 +102,7 @@ SERVICE_KEYS = ("realm", "auth_service")
 AUTHORIZE_KEYS = ("client_id", "redirect_uri", "scope", "sso_cookie")
 TOKEN_KEYS = ("client_secret", "code_challenge_method", "client_id")
 GATEWAY_KEYS = ("api_key", "region", "brand", "extra_headers")
+GRAPHQL_KEYS = ("graphql_api_key", "graphql_base_url")
 
 
 # --------------------------------------------------------------------- errors
@@ -241,7 +270,7 @@ def redact_profile(raw: dict[str, Any]) -> dict[str, Any]:
     """Profile for diagnostics: hosts and paths stay, keys/secrets/headers go."""
     out: dict[str, Any] = {}
     for key, value in raw.items():
-        if key in ("api_key", "client_secret") and value:
+        if key in ("api_key", "client_secret", "graphql_api_key") and value:
             out[key] = "<redacted>"
         elif key == "extra_headers" and isinstance(value, dict):
             out[key] = {name: "<redacted>" for name in value}
@@ -290,6 +319,7 @@ class Profile:
     redirect_uri: str
     api_base_url: str
     api_key: str
+    graphql_api_key: str
     auth_service: str = "oneapp"
     client_secret: str | None = None
     scope: str = "openid profile write"
@@ -303,6 +333,7 @@ class Profile:
     brand: str = "T"
     app_version: str = "13.6.0"
     user_agent: str = "okhttp/4.10.0"
+    graphql_base_url: str = "https://api.telematicsct.com.au"
     endpoints: dict[str, str | None] = field(default_factory=dict)
     extra_headers: dict[str, str] = field(default_factory=dict)
 
@@ -342,6 +373,8 @@ class Profile:
 
         data["auth_base_url"] = _check_url("auth_base_url", data["auth_base_url"])
         data["api_base_url"] = _check_url("api_base_url", data["api_base_url"])
+        if "graphql_base_url" in data:
+            data["graphql_base_url"] = _check_url("graphql_base_url", data["graphql_base_url"])
         if not re.fullmatch(r"[A-Za-z0-9_.\-]+", data["realm"]):
             raise ProfileError("realm must be a single path segment")
         if data.get("code_challenge_method", "plain") not in ("plain", "S256"):
@@ -797,7 +830,7 @@ class ToyotaClient:
                 f"Could not reach {host} ({type(err).__name__})", stage, keys
             ) from err
 
-    def _headers(self, vin: str | None) -> dict[str, str]:
+    def _headers(self, vin: str | None, endpoint: str = "") -> dict[str, str]:
         p = self._profile
         guid = self._guid or ""
         headers = dict(p.extra_headers)
@@ -824,10 +857,16 @@ class ToyotaClient:
             headers["vin"] = vin
             meta = self._vehicle_meta.get(vin, {})
             if generation := meta.get("generation"):
-                headers["x-generation"] = generation
-                headers["generation"] = generation  # telemetry reads this name
+                # Official app uses different header names per endpoint
+                if "telemetry" in endpoint:
+                    headers["generation"] = generation
+                else:
+                    headers["X-GENERATION"] = generation
             if brand := meta.get("brand"):
                 headers["x-brand"] = brand
+            if "electric" in endpoint:
+                headers["X-REGION"] = p.region
+                headers["X-BRAND"] = p.brand
         return headers
 
     async def get(self, name: str, vin: str | None = None) -> Any:
@@ -841,7 +880,7 @@ class ToyotaClient:
         attempt = 0
         while True:
             status, text, _ = await self._send(
-                "GET", url, name, ("api_base_url",), headers=self._headers(vin)
+                "GET", url, name, ("api_base_url",), headers=self._headers(vin, name)
             )
             if status in (200, 202):
                 try:
@@ -879,11 +918,16 @@ class ToyotaClient:
             v for v in (payload or []) if isinstance(v, dict) and isinstance(v.get("vin"), str) and v["vin"]
         ]
         for vehicle in vehicles:
-            self._vehicle_meta[vehicle["vin"]] = {
+            meta = {
                 key: str(vehicle[key])
                 for key in ("generation", "brand")
                 if isinstance(vehicle.get(key), str) and vehicle[key]
             }
+            if isinstance(vehicle.get("fuelType"), str) and vehicle["fuelType"]:
+                meta["fuel_type"] = vehicle["fuelType"]
+            if isinstance(vehicle.get("evVehicle"), bool):
+                meta["ev_vehicle"] = "1" if vehicle["evVehicle"] else "0"
+            self._vehicle_meta[vehicle["vin"]] = meta
         if not vehicles and raw:
             sample = raw[0] if isinstance(raw, list) and raw else raw
             keys = ", ".join(sorted(map(str, sample))[:12]) if isinstance(sample, dict) else type(sample).__name__
@@ -894,7 +938,36 @@ class ToyotaClient:
         return vehicles
 
     async def get_vehicle_data(self, vin: str) -> dict[str, Any]:
-        """Fetch every enabled per-vehicle endpoint; failures are collected."""
+        """Fetch status for one vehicle.
+
+        24MM and 26BEV cars (the 2026 RAV4 PHEV among them) are not on the
+        REST status, electric or telemetry routes. One GraphQL query supplies
+        all three. If REST rejects some other generation the same way, the
+        same query is tried once.
+        """
+        generation = self._vehicle_meta.get(vin, {}).get("generation", "")
+        if uses_graphql(generation):
+            _LOGGER.debug("Generation %s uses GraphQL vehicle status", generation)
+            return await self._get_vehicle_data_graphql(vin)
+        out = await self._get_vehicle_data_rest(vin)
+        if (
+            generation
+            and rest_rejected_generation(out["_errors"])
+            and all(out.get(name) is None for name in ("status", "electric", "telemetry"))
+        ):
+            _LOGGER.info(
+                "REST rejected generation %s; reading vehicle status from GraphQL",
+                generation,
+            )
+            graphql = await self._get_vehicle_data_graphql(vin)
+            if any(graphql.get(name) is not None for name in ("status", "electric", "telemetry")):
+                return graphql
+            graphql["_errors"] = {**out["_errors"], **graphql["_errors"]}
+            return graphql
+        return out
+
+    async def _get_vehicle_data_rest(self, vin: str) -> dict[str, Any]:
+        """Fetch every enabled per-vehicle REST endpoint; failures are collected."""
         out: dict[str, Any] = {"_errors": {}}
         for name in VEHICLE_ENDPOINTS:
             try:
@@ -907,6 +980,119 @@ class ToyotaClient:
                 out[name] = None
                 out["_errors"][name] = err.detail
         return out
+
+    def _graphql_headers(self, vin: str) -> dict[str, str]:
+        """Headers BasicInterceptor adds, plus the account bearer.
+
+        Enigma overwrites the two API keys and adds a DPoP proof on a real
+        phone. Those per-device keys are not available here.
+        """
+        p = self._profile
+        guid = self._guid or ""
+        headers = dict(p.extra_headers)
+        headers.update(
+            {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-LOCALE": p.locale,
+                "X-APPBRAND": p.brand,
+                "X-OSVERSION": "14",
+                "X-APPVERSION": p.app_version,
+                "X-OSNAME": "Android",
+                "X-DEVICE-TIMEZONE": device_timezone(),
+                "x-channel": "ONEAPP",
+                "x-guid": guid,
+                "x-api-key": p.graphql_api_key,
+                "x-resolver-api-key": p.api_key,
+                "x-deviceid": str(uuid5(NAMESPACE_URL, f"toyota_au:{self._username.lower()}")),
+                "vin": vin,
+                "Authorization": f"Bearer {self._access_token}",
+            }
+        )
+        return headers
+
+    def _raise_graphql(self, status: int, text: str) -> None:
+        err = ApiError(status or 400, text, "/graphql", GRAPHQL_KEYS)
+        if re.search(r"dpop", text, re.I):
+            raise ToyotaError(
+                f"{err}. 24MM status also expects a phone DPoP proof, which needs "
+                "Play Integrity on the official app.",
+                "/graphql",
+                GRAPHQL_KEYS,
+            )
+        raise err
+
+    async def _get_vehicle_data_graphql(self, vin: str) -> dict[str, Any]:
+        """POST GetVehicleStatus and map it onto the REST-shaped payloads."""
+        out: dict[str, Any] = {"_errors": {}, "location": None, "status": None, "electric": None, "telemetry": None}
+        try:
+            vehicle = await self._graphql_status(vin)
+            meta = self._vehicle_meta.get(vin, {})
+            mapped = map_vehicle_status(
+                vehicle,
+                phev=is_phev(meta.get("fuel_type"), meta.get("ev_vehicle") == "1"),
+            )
+        except AuthError:
+            raise
+        except ToyotaError as err:
+            if err.stage in ("login", "token"):
+                raise
+            out["_errors"]["status"] = err.detail
+            return out
+        if all(mapped.get(name) is None for name in ("status", "electric", "telemetry")):
+            out["_errors"]["status"] = ToyotaError(
+                "GraphQL status had no usable fields", "/graphql"
+            ).detail
+            return out
+        out.update(mapped)
+        return out
+
+    async def _graphql_status(self, vin: str) -> dict[str, Any]:
+        await self._ensure_token()
+        url = f"{self._profile.graphql_base_url}/graphql"
+        body = {
+            "operationName": "GetVehicleStatus",
+            "query": GET_VEHICLE_STATUS,
+            "variables": {"vin": vin},
+        }
+        reauthed = False
+        attempt = 0
+        while True:
+            status, text, _ = await self._send(
+                "POST",
+                url,
+                "/graphql",
+                GRAPHQL_KEYS,
+                headers=self._graphql_headers(vin),
+                json=body,
+            )
+            if status in (200, 202):
+                try:
+                    payload = json.loads(text) if text else {}
+                except ValueError as err:
+                    raise ToyotaError("Response was not JSON", "/graphql", GRAPHQL_KEYS) from err
+                if not isinstance(payload, dict):
+                    raise ToyotaError("Response was not JSON", "/graphql", GRAPHQL_KEYS)
+                data = payload.get("data")
+                vehicle = data.get("getVehicleStatus") if isinstance(data, dict) else None
+                if isinstance(vehicle, dict):
+                    return vehicle
+                if not reauthed and _graphql_unauthorised(payload):
+                    reauthed = True
+                    await self._ensure_token(force=True)
+                    continue
+                self._raise_graphql(status, text)
+            if status == 401 and not reauthed:
+                reauthed = True
+                await self._ensure_token(force=True)
+                continue
+            if (status == 429 or status >= 500) and attempt < len(_RETRY_BACKOFF_S):
+                await asyncio.sleep(_RETRY_BACKOFF_S[attempt])
+                attempt += 1
+                continue
+            _LOGGER.debug("graphql -> HTTP %s: %s", status, scrub_text(text)[:300])
+            self._raise_graphql(status, text)
+
 
     async def check_hosts(self) -> dict[str, str]:
         """Credential-free sanity check of the two hosts in the profile."""
@@ -932,3 +1118,12 @@ class ToyotaClient:
         except ToyotaError as err:
             results["api"] = f"FAIL: {err.detail}"
         return results
+
+
+def _graphql_unauthorised(payload: dict[str, Any]) -> bool:
+    """AppSync often answers HTTP 200 with an errors list when the token is stale."""
+    try:
+        text = json.dumps(payload.get("errors", ""))
+    except (TypeError, ValueError):
+        return False
+    return bool(re.search(r"unauthori[sz]ed|expired|not authenticated", text, re.I))

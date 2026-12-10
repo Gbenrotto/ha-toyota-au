@@ -1,5 +1,5 @@
 {
-  "_comment": "Region profile for Toyota Australia / New Zealand (myToyota Connect). Everything is filled in except api_key and client_secret, which belong to Toyota's app and are not distributed with this project. See docs/PROFILE.md. Save the completed file as <config>/toyota_au_profile.json and keep it private.",
+  "_comment": "Region profile for Toyota Australia / New Zealand (myToyota Connect). Everything is filled in except api_key, graphql_api_key and client_secret, which belong to Toyota's app and are not distributed with this project. See docs/PROFILE.md. Save the completed file as <config>/toyota_au_profile.json and keep it private.",
 
   "auth_base_url": "https://login.toyotadriverslogin.com.au",
   "realm": "tmca",
@@ -13,7 +13,11 @@
   "guid_claim": "sub",
 
   "api_base_url": "https://onecdn.telematicsct.com.au",
+  "graphql_base_url": "https://api.telematicsct.com.au",
+  "_graphql_base_url": "24MM and 26BEV cars (including the 2026 RAV4 PHEV) are read from this host. Older cars stay on api_base_url. Leave this out to use the default.",
   "api_key": "FILL_IN",
+  "graphql_api_key": "FILL_IN",
+  "_graphql_api_key": "AppSync x-api-key for 24MM and 26BEV cars. On those requests api_key is sent as x-resolver-api-key. On the older REST routes api_key is still x-api-key. Obtain this from your own app install.",
   "region": "AU",
   "locale": "en-AU",
   "_locale": "Use en-NZ for a New Zealand account.",
