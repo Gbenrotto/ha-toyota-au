@@ -797,7 +797,7 @@ class ToyotaClient:
                 f"Could not reach {host} ({type(err).__name__})", stage, keys
             ) from err
 
-    def _headers(self, vin: str | None) -> dict[str, str]:
+    def _headers(self, vin: str | None, endpoint: str = "") -> dict[str, str]:
         p = self._profile
         guid = self._guid or ""
         headers = dict(p.extra_headers)
@@ -824,10 +824,16 @@ class ToyotaClient:
             headers["vin"] = vin
             meta = self._vehicle_meta.get(vin, {})
             if generation := meta.get("generation"):
-                headers["x-generation"] = generation
-                headers["generation"] = generation  # telemetry reads this name
+                # Official app uses different header names per endpoint
+                if "telemetry" in endpoint:
+                    headers["generation"] = generation
+                else:
+                    headers["X-GENERATION"] = generation
             if brand := meta.get("brand"):
                 headers["x-brand"] = brand
+            if "electric" in endpoint:
+                headers["X-REGION"] = p.region
+                headers["X-BRAND"] = p.brand
         return headers
 
     async def get(self, name: str, vin: str | None = None) -> Any:
@@ -841,7 +847,7 @@ class ToyotaClient:
         attempt = 0
         while True:
             status, text, _ = await self._send(
-                "GET", url, name, ("api_base_url",), headers=self._headers(vin)
+                "GET", url, name, ("api_base_url",), headers=self._headers(vin, name)
             )
             if status in (200, 202):
                 try:
