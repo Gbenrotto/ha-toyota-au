@@ -100,18 +100,23 @@ def map_vehicle_status(vehicle: dict[str, Any], *, phev: bool = False) -> dict[s
 
     telem = vehicle.get("telemetry") if isinstance(vehicle.get("telemetry"), dict) else {}
     tires = state.get("tires") if isinstance(state.get("tires"), dict) else {}
-    telemetry = _compact(
-        {
-            "odometer": _quantity(telem.get("odo")),
-            "distanceToEmpty": _quantity(telem.get("range")),
-            "lastTimestamp": telem.get("lastUpdateDateTime") or vehicle.get("lastUpdateDateTime"),
-            "flTirePressure": _tyre(tires.get("frontLeft")),
-            "frTirePressure": _tyre(tires.get("frontRight")),
-            "rlTirePressure": _tyre(tires.get("rearLeft")),
-            "rrTirePressure": _tyre(tires.get("rearRight")),
-            "vehicleLocation": position,
-        }
-    )
+    fuel_range = _quantity(telem.get("range"))
+    telemetry_fields = {
+        "odometer": _quantity(telem.get("odo")),
+        "distanceToEmpty": fuel_range,
+        "lastTimestamp": telem.get("lastUpdateDateTime") or vehicle.get("lastUpdateDateTime"),
+        "flTirePressure": _tyre(tires.get("frontLeft")),
+        "frTirePressure": _tyre(tires.get("frontRight")),
+        "rlTirePressure": _tyre(tires.get("rearLeft")),
+        "rrTirePressure": _tyre(tires.get("rearRight")),
+        "vehicleLocation": position,
+    }
+    # The PHEV home widget reads fugage as the tank bar and telemetry.range as
+    # the petrol distance. A battery EV does not show those.
+    if phev:
+        telemetry_fields["fuelLevel"] = _percent(telem.get("fugage"))
+        telemetry_fields["fuelRange"] = fuel_range
+    telemetry = _compact(telemetry_fields)
 
     electric_in = vehicle.get("electric") if isinstance(vehicle.get("electric"), dict) else None
     electric = _electric(electric_in, position, phev=phev) if electric_in is not None else None

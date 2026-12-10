@@ -86,6 +86,8 @@ def test_graphql_payload_matches_existing_sensors():
     assert mapped["telemetry"]["flTirePressure"] == {"value": 36, "unit": "psi"}
     assert mapped["telemetry"]["rrTirePressure"] == {"value": 220, "unit": "kpa"}
     assert mapped["telemetry"]["distanceToEmpty"]["value"] == 480
+    assert "fuelLevel" not in mapped["telemetry"]
+    assert "fuelRange" not in mapped["telemetry"]
     assert mapped["telemetry"]["vehicleLocation"]["latitude"] == -37.8136
     doors = parse_status_list(mapped)
     assert doors["driver_side_door"] == {
@@ -120,6 +122,27 @@ def test_phev_battery_is_plug_in_energy_not_the_other_percents():
         phev=True,
     )
     assert mapped["electric"]["vehicleInfo"]["chargeInfo"]["chargeRemainingAmount"]["value"] == 61
+
+
+def test_phev_exposes_fuel_tank_and_petrol_range():
+    mapped = map_vehicle_status(
+        {
+            "telemetry": {
+                "fugage": {"unit": "%", "value": 40},
+                "range": {"unit": "km", "value": 510},
+            }
+        },
+        phev=True,
+    )
+    assert mapped["telemetry"]["fuelLevel"] == {"unit": "%", "value": 40}
+    assert mapped["telemetry"]["fuelRange"]["value"] == 510
+    assert mapped["telemetry"]["distanceToEmpty"]["value"] == 510
+    hidden = map_vehicle_status(
+        {"telemetry": {"fugage": {"unit": "%", "value": 40}, "range": {"unit": "km", "value": 510}}},
+        phev=False,
+    )
+    assert "fuelLevel" not in hidden["telemetry"]
+    assert "fuelRange" not in hidden["telemetry"]
 
 
 def test_bev_battery_is_state_of_charge_display():
@@ -271,8 +294,12 @@ async def test_phev_entity_shows_plug_in_energy(hass: HomeAssistant, fake, all_e
             "plugInEnergy": {"unit": "%", "value": 61},
         }
     )
+    sample["telemetry"]["fugage"] = {"unit": "%", "value": 40}
     fake.graphql_vehicle = sample
     entry = await _add_entry(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.rav_battery").state == "61"
+    assert hass.states.get("sensor.rav_range").state == "42"
+    assert hass.states.get("sensor.rav_fuel").state == "40"
+    assert hass.states.get("sensor.rav_fuel_range").state == "480"

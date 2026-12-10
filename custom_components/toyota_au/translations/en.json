@@ -82,6 +82,12 @@
       "ev_range_ac": {
         "name": "Range with A/C"
       },
+      "fuel_level": {
+        "name": "Fuel"
+      },
+      "fuel_range": {
+        "name": "Fuel range"
+      },
       "charging_status": {
         "name": "Charging status"
       },
