@@ -47,12 +47,14 @@ def test_completed_profile_builds_urls():
     )
     assert profile.endpoint("electric") == "/v1/vehicle/electric/status"
     assert profile.auth_host == "login.example.com"
+    assert profile.graphql_base_url == "https://api.telematicsct.com.au"
 
 
 @pytest.mark.parametrize(
     "change",
     [
         {"api_base_url": "http://api.example.com"},
+        {"graphql_base_url": "http://api.example.com"},
         {"auth_base_url": "https://login.toyota.com.au@evil.example"},
         {"auth_base_url": "https://user:pw@evil.example"},
         {"auth_base_url": "https://"},
@@ -63,6 +65,8 @@ def test_completed_profile_builds_urls():
         {"bogus": 1},
         {"api_key": ""},
         {"api_key": None},
+        {"graphql_api_key": ""},
+        {"graphql_api_key": None},
         {"scope": ["openid"]},
         {"client_secret": 5},
         {"realm": "a/../b"},
@@ -487,7 +491,7 @@ async def test_config_flow_with_otp_creates_entities(
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
     dumped = json.dumps(diag)
-    for secret in (VIN, "test-api-key", "151.2093", "33.8688", USER, PASSWORD, "rt-1", "Bee Zed"):
+    for secret in (VIN, "test-api-key", "test-graphql-key", "151.2093", "33.8688", USER, PASSWORD, "rt-1", "Bee Zed"):
         assert secret not in dumped, secret
     assert diag["vehicles"][0]["electric"]["batteryLevel"] == 71
     assert diag["vehicles"][0]["status"]["doors"]["driver"]["lockStatus"]["status"] == "locked"
@@ -609,6 +613,7 @@ async def test_diagnostics_work_when_setup_failed(hass: HomeAssistant, fake):
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["setup_completed"] is False and diag["vehicles"] == []
     assert diag["profile"]["api_key"] == "<redacted>"
+    assert diag["profile"]["graphql_api_key"] == "<redacted>"
 
 
 async def test_options_flow_applies_and_token_saves_do_not_reload(hass: HomeAssistant, fake):
@@ -870,7 +875,7 @@ async def test_au_shapes_map_to_entities(hass: HomeAssistant, fake, all_entities
     diag = await async_get_config_entry_diagnostics(hass, entry)
     dumped = json.dumps(diag)
     assert "Driver Side" in dumped and "Unlocked" in dumped  # status words survive masking
-    for secret in (VIN, "-33.8688", "151.2093", "Example St", "test-api-key"):
+    for secret in (VIN, "-33.8688", "151.2093", "Example St", "test-api-key", "test-graphql-key"):
         assert secret not in dumped, secret
 
 

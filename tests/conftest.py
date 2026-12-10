@@ -46,7 +46,9 @@ async def fake(fake_options, monkeypatch):
     original = api.Profile.from_dict.__func__
 
     def patched(cls, raw):
-        return replace(original(cls, raw), auth_base_url=base, api_base_url=base)
+        return replace(
+            original(cls, raw), auth_base_url=base, api_base_url=base, graphql_base_url=base
+        )
 
     monkeypatch.setattr(api.Profile, "from_dict", classmethod(patched))
     backend.base = base
