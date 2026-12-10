@@ -14,6 +14,7 @@ that proof is added. A forged DPoP is not attempted.
 from __future__ import annotations
 
 from datetime import datetime
+import math
 import re
 from typing import Any
 
@@ -23,6 +24,8 @@ GRAPHQL_GENERATIONS = frozenset({"24MM", "26BEV"})
 GET_VEHICLE_STATUS = "query GetVehicleStatus($vin: String!) { getVehicleStatus(vin: $vin) { vin lastUpdateDateTime vehicleState { lastUpdateDateTime driverPosition doors { driverSide { lock { status } position { status } } passengerSide { lock { status } position { status } } rearDriverSide { lock { status } position { status } } rearPassengerSide { lock { status } position { status } } } windows { driverSide { position { status } } passengerSide { position { status } } rearDriverSide { position { status } } rearPassengerSide { position { status } } } hatch { lock { status } position { status } } hood { position { status } } moonroof { position { status } } lamps { head { status } tail { status } hazard { status } } sensors { intrusion { status } inclination { status } } interiorCheck { rearSeatRemainder { status } humanDetection { status } } trunk { lock { status } position { status } } tailgate { lock { status } position { status } } glassHatch { position { status } } tires { rearRight { psi displayLowTirePressureWarning bar kpa } lastUpdateDateTime inVehicleSettings frontLeft { psi kpa bar displayLowTirePressureWarning } frontRight { psi kpa bar displayLowTirePressureWarning } rearLeft { psi kpa bar displayLowTirePressureWarning } frontRight { psi kpa bar displayLowTirePressureWarning } frontLeft { psi kpa bar displayLowTirePressureWarning } spare { psi kpa bar displayLowTirePressureWarning } lastUpdateDateTime } engine { lastUpdateBy startTime stopTime running lastUpdateDateTime status } } tripdetails { lastUpdateDateTime tripA { value unit } tripB { unit value } tripCount { unit value } } location { latitude longitude lastUpdateDateTime } telemetry { lastUpdateDateTime odo { unit value } fugage { unit value } range { unit value } totalAverageFuelConsumption { unit value } averageFuelConsumptionSinceStart { unit value } } electric { lastUpdateDateTime battery { chargeRemainingAmount { unit value } powerSupplyPossibleTime { unit value } travelableDistance { unit value } travelableDistanceSubtractionRate { unit value } travelableDistanceAC { unit value } mileageDuringTrip { unit value } cruisingRangeSubtractionRate { unit value } averageConsumptionSinceStart { unit value } plugInEnergy { unit value } stateOfChargeDisplay { unit value } } charging { chargeType chargingStatus chargingState remainingChargeTime { unit value } remainingChargeTimeTo80Percent { unit value } acChargePowerTotal { unit value } dcChargePowerTotal { unit value } actualChargingRate { unit value } connector { status plugInInfo plugStatus } chargeSettings { schedules { enabled settingId startTime endTime daysOfTheWeek status nextChargeSettingId } maxACCurrent { value setting } maxDCPower { value setting } electricSupplyModeLimit { value setting } electricSupplyLimitFunction targetLimit { value unit } acCurrentSelections { key enabled } dcPowerSelections { key enabled } electricSupplyLimitSelections { key enabled } lastUpdateDateTime } maxChargeCurrent { value setting } dcChargingPowerSetting { value setting } limitSelectionNumbers limitSelectionValues lastUpdateDateTime } gasoline { powerSupplyPossibleTime { unit value } travelableDistance { unit value } } } } }"
 
 _REST_REJECTION = re.compile(r"invalid generation|ONE-RR-20028|ONE-RES-10015", re.I)
+# Same factor sensor.py uses when a quantity is in miles.
+_MILES_TO_KM = 1.609344
 _SKIP_WORDS = {"not supported", "unsupported", "unknown", "n/a", "na"}
 # GraphQL chargingState words that mean the car is not taking a charge.
 _CHARGE_TEXT = {
@@ -120,6 +123,17 @@ def map_vehicle_status(vehicle: dict[str, Any], *, phev: bool = False) -> dict[s
 
     electric_in = vehicle.get("electric") if isinstance(vehicle.get("electric"), dict) else None
     electric = _electric(electric_in, position, phev=phev) if electric_in is not None else None
+    if phev and isinstance(telemetry, dict) and isinstance(electric, dict):
+        info = electric.get("vehicleInfo")
+        charge = info.get("chargeInfo") if isinstance(info, dict) else None
+        if isinstance(charge, dict):
+            # The app headline is petrol distance plus the electric distance.
+            # Publish a total only when both parts are present.
+            telemetry["totalRange"] = _sum_km(telemetry.get("fuelRange"), charge.get("evDistance"))
+            telemetry["totalRangeAC"] = _sum_km(
+                telemetry.get("fuelRange"), charge.get("evDistanceAC")
+            )
+            telemetry = _compact(telemetry)
 
     status = None
     if inner or vehicle.get("lastUpdateDateTime"):
@@ -274,6 +288,33 @@ def _displayed_soc(battery: dict[str, Any], *, phev: bool) -> dict[str, Any] | N
     if display is not None:
         return display
     return remaining if remaining is not None else plug
+
+
+def _km_number(node: Any) -> float | None:
+    """Kilometres from a quantity. Miles are converted before a total is added."""
+    if not isinstance(node, dict):
+        return None
+    raw = node.get("value")
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    number = float(raw)
+    if not math.isfinite(number):
+        return None
+    unit = str(node.get("unit") or "km").strip().lower()
+    if unit.startswith("mi"):
+        return round(number * _MILES_TO_KM, 1)
+    return number
+
+
+def _sum_km(left: Any, right: Any) -> dict[str, Any] | None:
+    """Add two distances once both are in kilometres. Missing either side is missing."""
+    a = _km_number(left)
+    b = _km_number(right)
+    if a is None or b is None:
+        return None
+    total = round(a + b, 3)
+    value: int | float = int(total) if total.is_integer() else total
+    return {"value": value, "unit": "km"}
 
 
 def _quantity(node: Any) -> dict[str, Any] | None:

@@ -199,6 +199,26 @@ SENSORS: tuple[ToyotaSensorDescription, ...] = (
         icon="mdi:gas-station",
     ),
     ToyotaSensorDescription(
+        key="total_range",
+        translation_key="total_range",
+        paths=("telemetry.totalRange",),
+        convert=_km,
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    ToyotaSensorDescription(
+        key="total_range_ac",
+        translation_key="total_range_ac",
+        paths=("telemetry.totalRangeAC",),
+        convert=_km,
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    ToyotaSensorDescription(
         key="charging_status",
         translation_key="charging_status",
         paths=(f"{_CHARGE}.plugStatus", "electric.chargingStatus", "telemetry.chargingStatus"),
@@ -268,6 +288,28 @@ async def async_setup_entry(
     add_entities_as_data_arrives(entry, async_add_entities, build)
 
 
+# Names stay "Range" for other powertrains. A plug-in hybrid already has a
+# separate Fuel range, so these two are the electric figures.
+_PHEV_RANGE_NAMES = {
+    "ev_range": "EV range",
+    "ev_range_ac": "EV range with A/C",
+}
+
+
+def _show_ev_range_name(data: dict[str, Any]) -> bool:
+    """True when this car also has a petrol range, so the electric one needs a prefix.
+
+    Fuel type I is the plug-in hybrid. A tank reading covers the same car when
+    the vehicle list omits that field. A battery EV keeps the name Range.
+    """
+    vehicle = data.get("vehicle")
+    if isinstance(vehicle, dict):
+        fuel = vehicle.get("fuelType")
+        if isinstance(fuel, str) and fuel.strip().upper() == "I":
+            return True
+    return first(data, ("telemetry.fuelLevel", "telemetry.fuelRange")) is not None
+
+
 class ToyotaSensor(ToyotaEntity, SensorEntity):
     entity_description: ToyotaSensorDescription
 
@@ -276,6 +318,13 @@ class ToyotaSensor(ToyotaEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, vin, description.key)
         self.entity_description = description
+
+    @property
+    def name(self) -> Any:
+        label = _PHEV_RANGE_NAMES.get(self.entity_description.key)
+        if label is not None and _show_ev_range_name(self.vehicle_data):
+            return label
+        return super().name
 
     @property
     def available(self) -> bool:

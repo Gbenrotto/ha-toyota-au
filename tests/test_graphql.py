@@ -88,6 +88,8 @@ def test_graphql_payload_matches_existing_sensors():
     assert mapped["telemetry"]["distanceToEmpty"]["value"] == 480
     assert "fuelLevel" not in mapped["telemetry"]
     assert "fuelRange" not in mapped["telemetry"]
+    assert "totalRange" not in mapped["telemetry"]
+    assert "totalRangeAC" not in mapped["telemetry"]
     assert mapped["telemetry"]["vehicleLocation"]["latitude"] == -37.8136
     doors = parse_status_list(mapped)
     assert doors["driver_side_door"] == {
@@ -143,6 +145,59 @@ def test_phev_exposes_fuel_tank_and_petrol_range():
     )
     assert "fuelLevel" not in hidden["telemetry"]
     assert "fuelRange" not in hidden["telemetry"]
+    assert "totalRange" not in hidden["telemetry"]
+
+
+def test_phev_total_range_adds_fuel_and_electric_distance():
+    mapped = map_vehicle_status(
+        {
+            "telemetry": {
+                "fugage": {"unit": "%", "value": 40},
+                "range": {"unit": "km", "value": 510},
+            },
+            "electric": {
+                "battery": {
+                    "travelableDistance": {"unit": "km", "value": 42},
+                    "travelableDistanceAC": {"unit": "km", "value": 35.5},
+                }
+            },
+        },
+        phev=True,
+    )
+    assert mapped["telemetry"]["totalRange"] == {"value": 552, "unit": "km"}
+    assert mapped["telemetry"]["totalRangeAC"] == {"value": 545.5, "unit": "km"}
+    miles = map_vehicle_status(
+        {
+            "telemetry": {"range": {"unit": "mi", "value": 10}},
+            "electric": {
+                "battery": {
+                    "travelableDistance": {"unit": "km", "value": 5},
+                    "travelableDistanceAC": {"unit": "mi", "value": 2},
+                }
+            },
+        },
+        phev=True,
+    )
+    # 10 mi is 16.1 km. 2 mi with A/C is 3.2 km.
+    assert miles["telemetry"]["totalRange"] == {"value": 21.1, "unit": "km"}
+    assert miles["telemetry"]["totalRangeAC"] == {"value": 19.3, "unit": "km"}
+    partial = map_vehicle_status(
+        {
+            "telemetry": {"range": {"unit": "km", "value": 510}},
+            "electric": {"battery": {}},
+        },
+        phev=True,
+    )
+    assert "totalRange" not in partial["telemetry"]
+    assert "totalRangeAC" not in partial["telemetry"]
+    hidden = map_vehicle_status(
+        {
+            "telemetry": {"range": {"unit": "km", "value": 510}},
+            "electric": {"battery": {"travelableDistance": {"unit": "km", "value": 42}}},
+        },
+        phev=False,
+    )
+    assert "totalRange" not in hidden["telemetry"]
 
 
 def test_bev_battery_is_state_of_charge_display():
@@ -266,7 +321,11 @@ async def test_24mm_entities(hass: HomeAssistant, fake, all_entities_enabled):
 
     assert state("sensor.rav_battery").state == "64"
     assert state("sensor.rav_range").state == "42"
+    assert state("sensor.rav_range").attributes["friendly_name"] == "Rav Range"
     assert state("sensor.rav_range_with_a_c").state == "35.5"
+    assert state("sensor.rav_range_with_a_c").attributes["friendly_name"] == "Rav Range with A/C"
+    assert hass.states.get("sensor.rav_total_range") is None
+    assert hass.states.get("sensor.rav_total_range_with_a_c") is None
     assert state("sensor.rav_odometer").state == "12345"
     assert state("sensor.rav_front_left_tyre").state == "36"
     assert state("sensor.rav_charge_time_remaining").state == "25"
@@ -300,6 +359,18 @@ async def test_phev_entity_shows_plug_in_energy(hass: HomeAssistant, fake, all_e
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.rav_battery").state == "61"
-    assert hass.states.get("sensor.rav_range").state == "42"
+    ev_range = hass.states.get("sensor.rav_ev_range")
+    ev_range_ac = hass.states.get("sensor.rav_ev_range_with_a_c")
+    total = hass.states.get("sensor.rav_total_range")
+    total_ac = hass.states.get("sensor.rav_total_range_with_a_c")
+    assert ev_range is not None and ev_range.state == "42"
+    assert ev_range.attributes["friendly_name"] == "Rav EV range"
+    assert ev_range_ac is not None and ev_range_ac.state == "35.5"
+    assert ev_range_ac.attributes["friendly_name"] == "Rav EV range with A/C"
+    assert hass.states.get("sensor.rav_range") is None
+    assert total is not None and total.state == "522"
+    assert total.attributes["friendly_name"] == "Rav Total range"
+    assert total_ac is not None and total_ac.state == "515.5"
+    assert total_ac.attributes["friendly_name"] == "Rav Total range with A/C"
     assert hass.states.get("sensor.rav_fuel").state == "40"
     assert hass.states.get("sensor.rav_fuel_range").state == "480"

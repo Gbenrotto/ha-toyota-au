@@ -88,6 +88,12 @@
       "fuel_range": {
         "name": "Fuel range"
       },
+      "total_range": {
+        "name": "Total range"
+      },
+      "total_range_ac": {
+        "name": "Total range with A/C"
+      },
       "charging_status": {
         "name": "Charging status"
       },
