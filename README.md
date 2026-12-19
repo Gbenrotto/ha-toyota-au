@@ -18,7 +18,9 @@ tyres, odometer and more, and never sends commands to the car.
   may be mapped differently. New Zealand uses the same app and should work with
   locale `en-NZ`, but is untested.
 - **You need two values from Toyota's app** (an API key and a client secret)
-  that this project does not distribute. See [docs/PROFILE.md](docs/PROFILE.md).
+  that this project does not distribute. You read them from your own copy of the
+  app, which takes an Android device, a computer and about 45 minutes:
+  [steps below](#get-the-two-values-from-your-app).
 - **Terms of use:** using an unofficial client is likely outside the myToyota
   Connect terms. Toyota could block it or act on your account. You use it at
   your own risk.
@@ -60,12 +62,87 @@ the car.
 Copy `custom_components/toyota_au` into `<config>/custom_components/` and
 restart Home Assistant.
 
+## Get the two values from your app
+
+The integration needs an `api_key` and a `client_secret` that are stored inside
+the myToyota Connect app. You read them once from your own copy of the app, on
+your own computer. You don't need to root the phone, intercept any traffic or
+change the app.
+
+Allow about 45 minutes. You need:
+
+- an Android phone or tablet with
+  [myToyota Connect](https://play.google.com/store/apps/details?id=com.au.toyota.oneapp)
+  installed from Google Play. If you use an iPhone, borrow an Android device:
+  you only need the app installed, not signed in. Avoid APK download sites,
+  because their copies may have been altered.
+- a Windows, macOS or Linux computer and a USB cable
+- [Android platform-tools](https://developer.android.com/tools/releases/platform-tools),
+  which provides `adb`
+- [jadx](https://github.com/skylot/jadx/releases), which opens Android apps for
+  reading. On Windows, the `with-jre` download needs no separate Java. Otherwise
+  install 64-bit Java 11 or later.
+
+### 1. Copy the app to your computer
+
+1. On the phone, open **Settings > About phone** and tap **Build number** seven
+   times. Then turn on **USB debugging** in **Developer options**. Menu names
+   vary a little between brands.
+2. Connect the phone by USB and accept the debugging prompt on its screen.
+3. In a terminal, check that the phone is listed, then find the app:
+
+   ```
+   adb devices
+   adb shell pm path com.au.toyota.oneapp
+   ```
+
+4. The second command prints one or more lines starting with `package:`. Copy
+   each file, leaving out the `package:` prefix:
+
+   ```
+   adb pull /data/app/EXAMPLE/base.apk
+   ```
+
+   Use the paths from your own phone. If there are several files, copy them all
+   into the same folder.
+
+### 2. Find the values
+
+1. Start `jadx-gui` and open `base.apk`. Loading can take several minutes.
+2. Open **Navigation > Text search** and tick both **Code** and **Resource**.
+3. Search for these terms and open the results:
+
+   | Value | Search for | What you are looking for |
+   | --- | --- | --- |
+   | `api_key` | `x-api-key`, then `telematicsct` | The long string of letters and digits sent in the `x-api-key` header to `onecdn.telematicsct.com.au` |
+   | `client_secret` | `client_secret`, `clientSecret`, then `oauth2Callback` | The string used with the client ID `oneapp` when signing in to `login.toyotadriverslogin.com.au` |
+
+4. If a result shows a name instead of the value, right-click the name and choose
+   **Go to declaration**, or search for that name.
+5. The app may hold settings for several countries or for testing. Use the ones
+   next to the two Australian hosts above.
+6. If nothing turns up, repeat the search in the other `.apk` files you copied.
+
+### 3. Fill in and test your profile
+
+1. Copy [`profiles/au_template.json`](profiles/au_template.json) to
+   `toyota_au_profile.json` and replace the two `FILL_IN` entries.
+2. Test it from a copy of this repository, as described in
+   [docs/PROFILE.md](docs/PROFILE.md#check-your-profile-before-using-it-in-home-assistant).
+   If sign-in fails, recheck the values before trying again: Toyota locks an
+   account after too many failed attempts.
+3. Turn off USB debugging, and delete the copied `.apk` files.
+
+**Keep both values private.** Don't post them in issues, pull requests or
+discussions. If a newer app version no longer matches these steps,
+[open an issue](https://github.com/Gbenrotto/ha-toyota-au/issues) with the app
+version and the step that failed, but not the values.
+
 ## Set up
 
-1. Complete your region profile from
-   [`profiles/au_template.json`](profiles/au_template.json) (see
-   [docs/PROFILE.md](docs/PROFILE.md)) and save it as
-   `<config>/toyota_au_profile.json`.
+1. Save your completed profile from the previous section as
+   `<config>/toyota_au_profile.json`. [docs/PROFILE.md](docs/PROFILE.md) explains
+   the other settings.
 2. **Settings > Devices & services > Add integration > Toyota Connected
    Services Australia.**
 3. Enter your myToyota Connect email and password. If Toyota texts or emails a

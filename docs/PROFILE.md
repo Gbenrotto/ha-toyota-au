@@ -28,9 +28,9 @@ Two values are left as `FILL_IN`:
 
 Both belong to Toyota's myToyota Connect app. **This project does not
 distribute them and will not accept them in issues, pull requests or
-discussions.** They are present in your own installation of the app; how you
-obtain them from your own copy is your responsibility, and doing so may be
-outside the app's terms of use.
+discussions.** The README has steps for
+[reading them from your own copy of the app](../README.md#get-the-two-values-from-your-app).
+Doing so may be outside the app's terms of use, so it is your decision.
 
 ## Check your profile before using it in Home Assistant
 
