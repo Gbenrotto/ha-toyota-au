@@ -265,6 +265,24 @@ async def test_24mm_skips_rest_and_posts_graphql(fake):
     assert data["telemetry"]["odometer"]["value"] == 12345
 
 
+async def test_graphql_generations_use_per_endpoint_rest_header_names(fake):
+    fake.vehicles_payload = [_vehicle("26BEV")]
+    async with _session() as session:
+        client = _client(session)
+        await client.get_vehicles()
+        status = client._headers(VIN, "status")
+        electric = client._headers(VIN, "electric")
+        telemetry = client._headers(VIN, "telemetry")
+    assert status["X-GENERATION"] == "26BEV"
+    assert "generation" not in status and "x-generation" not in status
+    assert "X-REGION" not in status and "X-BRAND" not in status
+    assert electric["X-GENERATION"] == "26BEV"
+    assert electric["X-REGION"] == "AU" and electric["X-BRAND"] == "T"
+    assert "generation" not in electric and "x-generation" not in electric
+    assert telemetry["generation"] == "26BEV"
+    assert "X-GENERATION" not in telemetry and "x-generation" not in telemetry
+
+
 async def test_21mm_does_not_call_graphql(fake):
     async with _session() as session:
         client = _client(session)

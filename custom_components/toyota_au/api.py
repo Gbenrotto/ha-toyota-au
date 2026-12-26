@@ -856,17 +856,22 @@ class ToyotaClient:
         if vin:
             headers["vin"] = vin
             meta = self._vehicle_meta.get(vin, {})
-            if generation := meta.get("generation"):
-                # Official app uses different header names per endpoint
+            generation = meta.get("generation")
+            if generation and uses_graphql(generation):
+                # 24MM and 26BEV. Status is GraphQL; a REST call for one of
+                # these generations uses the app's per-endpoint header names.
                 if "telemetry" in endpoint:
                     headers["generation"] = generation
                 else:
                     headers["X-GENERATION"] = generation
+                if "electric" in endpoint:
+                    headers["X-REGION"] = p.region
+                    headers["X-BRAND"] = p.brand
+            elif generation:
+                headers["x-generation"] = generation
+                headers["generation"] = generation  # telemetry reads this name
             if brand := meta.get("brand"):
                 headers["x-brand"] = brand
-            if "electric" in endpoint:
-                headers["X-REGION"] = p.region
-                headers["X-BRAND"] = p.brand
         return headers
 
     async def get(self, name: str, vin: str | None = None) -> Any:

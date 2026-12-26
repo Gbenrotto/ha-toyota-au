@@ -797,6 +797,39 @@ async def test_generation_headers_come_from_the_vehicle_list(fake):
     assert data["electric"]["batteryLevel"] == 71 and data["telemetry"] is not None
 
 
+async def test_older_cars_keep_the_original_rest_header_names(fake):
+    """21MM status, electric, and telemetry keep both generation header names.
+
+    The per-endpoint names are only for 24MM and 26BEV. HTTP treats the names
+    as case-insensitive, so the fake server cannot tell them apart.
+    """
+    seen: dict[str, dict[str, str]] = {}
+
+    async with _session() as session:
+        client = _client(session)
+        send = client._send
+
+        async def capture(method, url, stage, keys, **kwargs):
+            if stage in ("status", "electric", "telemetry"):
+                seen[stage] = dict(kwargs.get("headers") or {})
+            return await send(method, url, stage, keys, **kwargs)
+
+        client._send = capture
+        await client.get_vehicles()
+        data = await client.get_vehicle_data(VIN)
+
+    assert data["_errors"] == {}
+    for stage in ("status", "electric", "telemetry"):
+        headers = seen[stage]
+        assert headers["x-generation"] == "21MM"
+        assert headers["generation"] == "21MM"
+        assert "X-GENERATION" not in headers
+        assert "X-REGION" not in headers
+        assert "X-BRAND" not in headers
+    assert seen["status"]["x-brand"] == "T"
+    assert seen["status"]["x-region"] == "AU"
+
+
 async def test_without_the_vehicle_list_generation_routes_fail(fake):
     async with _session() as session:
         data = await _client(session).get_vehicle_data(VIN)
