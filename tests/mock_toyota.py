@@ -11,6 +11,7 @@ from aiohttp import web
 
 REALM = "tmca-test"
 API_KEY = "test-api-key"
+GRAPHQL_API_KEY = "test-graphql-key"
 GUID = "guid-0001"
 VIN = "JTMABCDE1F2345678"
 USER = "pg@example.com"
@@ -24,6 +25,7 @@ PROFILE = {
     "redirect_uri": "com.au.toyota.oneapp:/oauth2Callback",
     "api_base_url": "https://api.invalid",
     "api_key": API_KEY,
+    "graphql_api_key": GRAPHQL_API_KEY,
     "code_challenge_method": "S256",
 }
 
@@ -67,8 +69,10 @@ class FakeToyota:
         soft_reject: bool = False,
         extra_callback: dict | None = None,
         au: bool = False,
+        reject_other_generations: bool = False,
     ) -> None:
         self.au = au
+        self.reject_other_generations = reject_other_generations
         self.require_otp = require_otp
         self.failing = set(failing)
         self.soft_reject = soft_reject  # re-present the login page instead of 401
@@ -84,6 +88,12 @@ class FakeToyota:
         self.counts: dict[str, int] = {}
         self.full_logins = 0
         self.refreshes = 0
+        self.graphql_calls = 0
+        self.graphql_headers: dict[str, str] = {}
+        self.graphql_body = ""
+        self.graphql_vehicle: dict | None = None
+        self.graphql_status = 200
+        self.graphql_error: dict | None = None
 
     @web.middleware
     async def _maybe_redirect(self, request: web.Request, handler):
@@ -112,6 +122,7 @@ class FakeToyota:
             ("/v3/telemetry", TELEMETRY),
         ):
             app.router.add_get(name, self._vehicle_handler(name, payload))
+        app.router.add_post("/graphql", self.graphql)
         return app
 
     @staticmethod
@@ -220,6 +231,28 @@ class FakeToyota:
             self.counts[name] = self.counts.get(name, 0) + 1
             if err := self._check(request, need_vin=True):
                 return err
+            if self.reject_other_generations:
+                gen = request.headers.get("x-generation") or request.headers.get("generation") or ""
+                if gen and gen != "21MM":
+                    if "telemetry" in name:
+                        return web.json_response(
+                            {
+                                "message": "getOdometerDetailsByVin.generation: invalid generation",
+                                "code": "1003",
+                            },
+                            status=400,
+                        )
+                    if "electric" in name:
+                        return web.json_response(
+                            {"message": "ONE-RES-10015", "code": "ONE-RES-10015"}, status=500
+                        )
+                    return web.json_response(
+                        {
+                            "message": "Response failed for Get Vehicle Status.",
+                            "code": "ONE-RR-20028",
+                        },
+                        status=500,
+                    )
             if name == "/v1/vehicle/electric/status" and request.headers.get("x-generation") != "21MM":
                 return web.json_response({"message": "Required request header 'x-generation'"}, status=500)
             if name == "/v3/telemetry" and request.headers.get("generation") != "21MM":
@@ -240,3 +273,19 @@ class FakeToyota:
             return web.json_response({"status": {"messages": []}, "payload": payload})
 
         return handler
+
+    async def graphql(self, request: web.Request) -> web.Response:
+        self.graphql_calls += 1
+        self.graphql_headers = {key: value for key, value in request.headers.items()}
+        self.graphql_body = await request.text()
+        if request.headers.get("Authorization", "").removeprefix("Bearer ") not in self.valid_access:
+            return web.json_response({"errors": [{"message": "expired"}]}, status=401)
+        if request.headers.get("x-guid") != GUID or request.headers.get("x-resolver-api-key") != API_KEY:
+            return web.json_response({"errors": [{"message": "forbidden"}]}, status=403)
+        if request.headers.get("x-api-key") != GRAPHQL_API_KEY:
+            return web.json_response({"errors": [{"message": "bad api key"}]}, status=403)
+        if self.graphql_status != 200:
+            return web.json_response(
+                self.graphql_error or {"message": "nope"}, status=self.graphql_status
+            )
+        return web.json_response({"data": {"getVehicleStatus": self.graphql_vehicle or {}}})

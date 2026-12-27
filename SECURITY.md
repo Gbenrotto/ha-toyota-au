@@ -9,7 +9,7 @@ issue.
 ## Never post these anywhere
 
 - Your Toyota password, one-time codes, access or refresh tokens
-- Your region profile, or the `api_key` / `client_secret` values in it
+- Your region profile, or the `api_key`, `graphql_api_key` or `client_secret` values in it
 - Your VIN, location or unmasked API responses
 
 Issues or pull requests containing any of these will be deleted.
